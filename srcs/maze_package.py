@@ -1,5 +1,5 @@
 from pydantic import BaseModel, model_validator, Field
-from coor_package import Coor, Abs, Ord
+from .coor_package import Coor, Abs, Ord
 
 
 class Config(BaseModel):
