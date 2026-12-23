@@ -16,6 +16,7 @@ class Config(BaseModel):
     exit: Coor
     output_file: str = Field(default="maze.txt")
     perfect: bool
+    ft_flag: bool = Field(default=True)
 
     @model_validator(mode="after")
     def extra_rules(self) -> "Config":
@@ -51,21 +52,19 @@ class Tile(BaseModel):
 
 
 class Labyrinth(BaseModel):
+    cfg: Config
     grid: list[list[Tile]] = Field(default=[])
-    width: int = Field(ge=2)
-    height: int = Field(ge=2)
 
     @model_validator(mode="after")
     def gen_tiles(self) -> "Labyrinth":
         if not self.grid:
-            self.grid = [[Tile(xy=(x, y)) for y in range(self.height)]
-                         for x in range(self.width)]
+            self.grid = [[Tile(xy=(x, y)) for y in range(self.cfg.height)]
+                         for x in range(self.cfg.width)]
         return self
 
     def gen_ft(self) -> "Labyrinth":
-        if self.width >= MIN_WIDTH and self.height >= MIN_HEIGHT:
+        if self.cfg.width >= 9 and self.cfg.height >= 7:
             pass
-        #INIT DU GEN FT
         return self
 
 
@@ -73,21 +72,23 @@ class Drone(BaseModel):
     checkpoint: list[Coor] = Field(default=[])
     xy: Coor = (0, 0)
     status: int = 0
-    cfg: Config
     lab: Labyrinth
 
     @model_validator(mode="after")
     def var_init(self) -> "Drone":
-        self.xy = self.cfg.entry
-        self.lab.grid[self.xy[0]][self.xy[1]].ws = True
-        #INIT DU STATUS
+        self.xy = self.lab.cfg.entry
+        x, y = self.xy
+        self.lab.grid[x][y].ws = True
+        self.status = 1
+        cfg = self.lab.cfg
+        if (cfg.ft_flag is True and cfg.width >= 9 and cfg.height >= 7):
+            self.status += 18
         return self
 
     def move_back(self) -> None:
         if len(self.checkpoint) == 0:
             raise ValueError("Trying to reset on non existant checkpoint")
-        wanted_tp = self.checkpoint.pop(0)
-        self.xy = wanted_tp
+        self.xy = self.checkpoint.pop(0)
 
     def add_checkpoint(self, new_checkpoint: Coor) -> None:
         self.checkpoint.insert(0, new_checkpoint)
@@ -95,32 +96,32 @@ class Drone(BaseModel):
     def move_to(self, direction: str) -> None:
         x, y = self.xy
         if direction == "n":
-            if y <= 0 or self.lab.grid[x][y - 1].ft is True:
+            if y <= 0 or self.lab.grid[x][y - 1].ft:
                 raise ValueError("Improper drone's deplacement")
             self.lab.grid[x][y].n = False
             self.xy = (x, y - 1)
             self.lab.grid[x][y - 1].s = False
-            self.lab.grid[x][y].ws = True
         elif direction == "e":
-            if x >= self.cfg.width - 1 or self.lab.grid[x + 1][y] is True:
+            if x >= self.lab.cfg.width - 1 or self.lab.grid[x + 1][y].ft:
                 raise ValueError("Improper drone's deplacement")
             self.lab.grid[x][y].e = False
             self.xy = (x + 1, y)
             self.lab.grid[x + 1][y].o = False
-            self.lab.grid[x][y].ws = True
         elif direction == "s":
-            if y >= self.cfg.height - 1 or self.lab.grid[x][y + 1] is True:
+            if y >= self.lab.cfg.height - 1 or self.lab.grid[x][y + 1].ft:
                 raise ValueError("Improper drone's deplacement")
             self.lab.grid[x][y].s = False
             self.xy = (x, y + 1)
             self.lab.grid[x][y + 1].n = False
-            self.lab.grid[x][y].ws = True
         elif direction == "o":
-            if x <= 0 or self.lab.grid[x - 1][y] is True:
+            if x <= 0 or self.lab.grid[x - 1][y].ft:
                 raise ValueError("Improper drone's deplacement")
             self.lab.grid[x][y].o = False
             self.xy = (x - 1, y)
             self.lab.grid[x - 1][y].e = False
-            self.lab.grid[x][y] = True
         else:
             raise ValueError("Improper direction on 'move_to'")
+        x, y = self.xy
+        if self.lab.grid[x][y].ws is False:
+            self.lab.grid[x][y].ws = True
+            self.status += 1
