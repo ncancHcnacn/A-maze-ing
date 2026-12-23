@@ -1,3 +1,5 @@
+"""Data models used to build a Labyrinth"""
+
 from typing import TypeAlias, Annotated
 from pydantic import Field, BaseModel, model_validator
 
@@ -39,6 +41,14 @@ class Tile(BaseModel):
     ws: bool = Field(default=False)
     ft: bool = Field(default=False)
 
+    def set_ft(self) -> None:
+        self.ft = True
+        self.n = True
+        self.e = True
+        self.s = True
+        self.o = True
+        self.ws = True
+
 
 class Labyrinth(BaseModel):
     grid: list[list[Tile]] = Field(default=[])
@@ -52,10 +62,10 @@ class Labyrinth(BaseModel):
                          for x in range(self.width)]
         return self
 
-    @model_validator(mode="after")
     def gen_ft(self) -> "Labyrinth":
         if self.width >= MIN_WIDTH and self.height >= MIN_HEIGHT:
             pass
+        #INIT DU GEN FT
         return self
 
 
@@ -67,8 +77,10 @@ class Drone(BaseModel):
     lab: Labyrinth
 
     @model_validator(mode="after")
-    def init(self) -> "Drone":
-        self.xy = cfg.entry
+    def var_init(self) -> "Drone":
+        self.xy = self.cfg.entry
+        self.lab.grid[self.xy[0]][self.xy[1]].ws = True
+        #INIT DU STATUS
         return self
 
     def move_back(self) -> None:
@@ -83,30 +95,32 @@ class Drone(BaseModel):
     def move_to(self, direction: str) -> None:
         x, y = self.xy
         if direction == "n":
-            if y <= 0:
+            if y <= 0 or self.lab.grid[x][y - 1].ft is True:
                 raise ValueError("Improper drone's deplacement")
             self.lab.grid[x][y].n = False
             self.xy = (x, y - 1)
             self.lab.grid[x][y - 1].s = False
+            self.lab.grid[x][y].ws = True
         elif direction == "e":
-            if x >= self.cfg.width - 1:
+            if x >= self.cfg.width - 1 or self.lab.grid[x + 1][y] is True:
                 raise ValueError("Improper drone's deplacement")
             self.lab.grid[x][y].e = False
             self.xy = (x + 1, y)
             self.lab.grid[x + 1][y].o = False
+            self.lab.grid[x][y].ws = True
         elif direction == "s":
-            if y >= self.cfg.height - 1:
+            if y >= self.cfg.height - 1 or self.lab.grid[x][y + 1] is True:
                 raise ValueError("Improper drone's deplacement")
             self.lab.grid[x][y].s = False
             self.xy = (x, y + 1)
             self.lab.grid[x][y + 1].n = False
+            self.lab.grid[x][y].ws = True
         elif direction == "o":
-            if x <= 0:
+            if x <= 0 or self.lab.grid[x - 1][y] is True:
                 raise ValueError("Improper drone's deplacement")
             self.lab.grid[x][y].o = False
             self.xy = (x - 1, y)
             self.lab.grid[x - 1][y].e = False
+            self.lab.grid[x][y] = True
         else:
             raise ValueError("Improper direction on 'move_to'")
-
-
