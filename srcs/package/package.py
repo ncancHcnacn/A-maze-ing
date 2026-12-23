@@ -62,9 +62,26 @@ class Labyrinth(BaseModel):
                          for x in range(self.cfg.width)]
         return self
 
+    @model_validator(mode="after")
     def gen_ft(self) -> "Labyrinth":
-        if self.cfg.width >= 9 and self.cfg.height >= 7:
-            pass
+        if not self.cfg.ft_flag:
+            return self
+        if self.cfg.width < 9 or self.cfg.height < 7:
+            print("Error: maze too small for the 42 pattern")
+            return self
+        off_x = (self.cfg.width - 7) // 2
+        off_y = (self.cfg.height - 5) // 2
+        for dy, row in enumerate(("#...###",
+                                  "#.....#",
+                                  "###.###",
+                                  "..#.#..",
+                                  "..#.###")):
+            for dx, char in enumerate(row):
+                if char == "#":
+                    self.grid[off_x + dx][off_y + dy].set_ft()
+        for x, y in (self.cfg.entry, self.cfg.exit):
+            if self.grid[x][y].ft:
+                raise ValueError("entry or exit is inside the 42 pattern")
         return self
 
 

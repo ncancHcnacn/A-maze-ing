@@ -1,9 +1,0 @@
-Il faut juste que gen_ft fasse ces trois choses, sinon le reste devient faux :
-
-marquer les cases avec set_ft() ;
-respecter cfg.ft_flag, avec la même condition de taille que var_init ;
-refuser une entrée ou une sortie placée sur le « 42 ».
-
-Une fois fait, tu peux remplacer le if et le += 18 de var_init par la somme des ws (facultatif, mais plus sûr).
-
-Et il reste bien sûr la boucle DFS, à écrire dans ton autre fichier.
