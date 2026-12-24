@@ -44,10 +44,6 @@ class Tile(BaseModel):
 
     def set_ft(self) -> None:
         self.ft = True
-        self.n = True
-        self.e = True
-        self.s = True
-        self.o = True
         self.ws = True
 
 
